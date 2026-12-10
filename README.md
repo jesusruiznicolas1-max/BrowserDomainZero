@@ -35,6 +35,7 @@ Stored per-browser in `localStorage` (`proxyBrowser.settings.v1`):
 |---|---|---|
 | Backend | `server.js` | Express + `bootstrap()` from `@mercuryworkshop/proxy-bootstrap`. Serves `/scramjet/*`, `/controller/*`, `/bootstrap-init.js` and the Wisp endpoint `/wisp/`. Static UI from `public/`. |
 | Frontend | `public/index.html` | The tabbed browser UI (mirror of the generator's `index.html`). Calls `initBootstrap()` (provided by the backend), creates one Scramjet `Frame` per tab, navigates with `frame.go(url)`. |
+| Favicon | `public/favicon.ico`, `public/apple-touch-icon.png`, `public/src/images/icon.jpg` | Globe icon. The HTML references `src/images/icon.jpg` (served by Perchance as `/src/...` and locally via the mirrored copy); `favicon.ico` covers automatic browser requests. |
 | Transport | Wisp | Same-origin `/wisp/`. Private-network destinations are blocked by default. |
 
 To use this UI, copy the generator's `index.html` to `public/index.html`
