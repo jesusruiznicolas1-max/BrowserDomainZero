@@ -3,6 +3,9 @@ import express from "express";
 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
 
 // ---- config ----
 const PORT = Number(process.env.PORT || 3030);
@@ -68,11 +71,26 @@ if (!IS_SERVERLESS) {
   );
 }
 
+// Epoxy client is served from our own node_modules: proxy-bootstrap only
+// bundles the libcurl client, so without this the "Epoxy" transport option
+// in the UI would 404 and silently fall back to libcurl.
+let epoxyClientFile = null;
+try {
+  const epoxyMain = require.resolve("@mercuryworkshop/epoxy-transport");
+  epoxyClientFile = path.join(path.dirname(epoxyMain), "index.js");
+} catch {
+  epoxyClientFile = null;
+}
+
 function isDynamicProxyPath(p) {
+  // Must match what @mercuryworkshop/proxy-bootstrap actually serves:
+  // /bootstrap-init.js, /sw.js, /scram/*, /controller/*, /clients/*.
   return (
     p === "/bootstrap-init.js" ||
-    p.startsWith("/scramjet/") ||
-    p.startsWith("/controller/")
+    p === "/sw.js" ||
+    p.startsWith("/scram/") ||
+    p.startsWith("/controller/") ||
+    p.startsWith("/clients/")
   );
 }
 
@@ -80,6 +98,14 @@ function isDynamicProxyPath(p) {
 // paths, so static serving never waits on (or crashes from) bootstrap.
 app.use(async (req, res, next) => {
   if (!isDynamicProxyPath(req.path)) return next();
+  if (req.path === "/clients/epoxy-client.js" && epoxyClientFile) {
+    return res.sendFile(epoxyClientFile, (err) => {
+      if (err) {
+        if (err.status === 404) return next();
+        next(err);
+      }
+    });
+  }
   try {
     const boot = await getBootstrap();
     if (boot.routeRequest(req, res)) return;

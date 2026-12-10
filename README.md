@@ -33,7 +33,7 @@ Stored per-browser in `localStorage` (`proxyBrowser.settings.v1`):
 
 | Piece | File | Notes |
 |---|---|---|
-| Backend | `server.js` | Express + `bootstrap()` from `@mercuryworkshop/proxy-bootstrap`. Serves `/scramjet/*`, `/controller/*`, `/bootstrap-init.js` and the Wisp endpoint `/wisp/`. Serves `index.html` at `/`, root assets, and maps `/src/*` onto the project root for compat with the hosted copy. |
+| Backend | `server.js` | Express + `bootstrap()` from `@mercuryworkshop/proxy-bootstrap`. Forwards the proxy's dynamic routes (`/bootstrap-init.js`, `/sw.js`, `/scram/*`, `/controller/*`, `/clients/*`) and the Wisp endpoint `/wisp/`. Serves `index.html` at `/`, root assets, and maps `/src/*` onto the project root for compat with the hosted copy. The libcurl client comes from the bootstrap; the epoxy client is served from the `@mercuryworkshop/epoxy-transport` dependency, so both Transport options work. |
 | Frontend | `index.html` | The tabbed browser UI (mirror of the generator's `index.html`, kept identical). Calls `initBootstrap()` (provided by the backend), creates one Scramjet `Frame` per tab, navigates with `frame.go(url)`. |
 | Favicon | `favicon.ico`, `apple-touch-icon.png`, `images/icon.jpg` | Globe icon. The HTML references `src/images/icon.jpg` (Perchance serves `src/`; locally `/src/*` is mapped to the project root) with an absolute-URL fallback; `favicon.ico` covers automatic browser requests. |
 | Transport | Wisp | Same-origin `/wisp/`. Private-network destinations are blocked by default. |
