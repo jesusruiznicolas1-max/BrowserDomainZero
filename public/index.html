@@ -230,9 +230,10 @@
   .tab .tlabel { overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
   .tab .x {
     border: none; background: transparent; color: inherit; opacity: .6;
-    border-radius: 6px; cursor: pointer; font-size: 14px; line-height: 1;
-    padding: 2px 6px;
+    border-radius: 6px; cursor: pointer;
+    padding: 4px; display: inline-flex; align-items: center; justify-content: center; flex: none;
   }
+  .tab .x svg { width: 11px; height: 11px; display: block; }
   .tab .x:hover { background: rgba(255,255,255,.12); opacity: 1; }
   .tab { cursor: grab; }
   #tabList.tab-dragging, #tabList.tab-dragging .tab { cursor: grabbing; }
@@ -429,7 +430,8 @@
   .dd-btn:hover { border-color: var(--accent); }
   .dd-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
   .dd-label { flex: 1; text-align: left; }
-  .dd-caret { color: var(--muted); font-size: 11px; }
+  .dd-caret { color: var(--muted); display: inline-flex; align-items: center; }
+  .dd-caret svg { width: 10px; height: 10px; display: block; }
   .dd-list {
     position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 2;
     background: var(--panel); border: 1px solid var(--line2); border-radius: 10px;
@@ -541,7 +543,7 @@
   <div class="srow">
     <label>Transport</label>
     <div class="dd" id="transportDD">
-      <button class="dd-btn" type="button"><span class="dd-dot"></span><span class="dd-label"></span><span class="dd-caret">▾</span></button>
+      <button class="dd-btn" type="button"><span class="dd-dot"></span><span class="dd-label"></span><span class="dd-caret"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg></span></button>
       <div class="dd-list" hidden>
         <button class="dd-opt" type="button" data-v="libcurl"><span class="dd-dot" style="background:#6366f1"></span><span>Libcurl</span><span class="def">Default</span></button>
         <button class="dd-opt" type="button" data-v="epoxy"><span class="dd-dot" style="background:#0ea5e9"></span><span>Epoxy</span></button>
@@ -552,7 +554,7 @@
   <div class="srow">
     <label>Page theme</label>
     <div class="dd" id="pageThemeDD">
-      <button class="dd-btn" type="button"><span class="dd-dot"></span><span class="dd-label"></span><span class="dd-caret">▾</span></button>
+      <button class="dd-btn" type="button"><span class="dd-dot"></span><span class="dd-label"></span><span class="dd-caret"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg></span></button>
       <div class="dd-list" hidden>
         <button class="dd-opt" type="button" data-v="dark"><span class="dd-dot" style="background:#1e293b"></span><span>Dark mode</span><span class="def">Default</span></button>
         <button class="dd-opt" type="button" data-v="light"><span class="dd-dot" style="background:#e8edf7"></span><span>Light mode</span></button>
@@ -563,7 +565,7 @@
   <div class="srow">
     <label>Theme</label>
     <div class="dd" id="themeDD">
-      <button class="dd-btn" type="button"><span class="dd-dot"></span><span class="dd-label"></span><span class="dd-caret">▾</span></button>
+      <button class="dd-btn" type="button"><span class="dd-dot"></span><span class="dd-label"></span><span class="dd-caret"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg></span></button>
       <div class="dd-list" hidden>
         <button class="dd-opt" type="button" data-v="slate"><span class="dd-dot" style="background:#6366f1"></span><span>Slate Indigo</span><span class="def">Default</span></button>
         <button class="dd-opt" type="button" data-v="ocean"><span class="dd-dot" style="background:#0ea5e9"></span><span>Ocean Blue</span></button>
@@ -1111,7 +1113,7 @@
         }
         var lab = document.createElement("span"); lab.className = "tlabel"; lab.textContent = t.title || "New Tab";
         lab.title = t.url || "New Tab";
-        var x = document.createElement("button"); x.className = "x"; x.textContent = "×"; x.title = "Close tab";
+        var x = document.createElement("button"); x.className = "x"; x.title = "Close tab"; x.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
         x.addEventListener("click", function (e) { e.stopPropagation(); closeTab(t.id); });
         d.appendChild(icon); d.appendChild(lab); d.appendChild(x);
         d.addEventListener("click", function () {
