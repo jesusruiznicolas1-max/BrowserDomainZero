@@ -1,0 +1,21 @@
+{
+  "name": "scramjet-proxy-browser",
+  "version": "1.0.0",
+  "description": "Tabbed proxy browser UI powered by Scramjet + Wisp (latest).",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  },
+  "license": "AGPL-3.0-only",
+  "dependencies": {
+    "@mercuryworkshop/proxy-bootstrap": "latest",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@mercuryworkshop/scramjet": "latest",
+    "@mercuryworkshop/scramjet-controller": "latest",
+    "@mercuryworkshop/scramjet-utils": "latest"
+  }
+}
