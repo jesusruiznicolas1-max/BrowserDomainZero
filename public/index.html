@@ -1443,19 +1443,40 @@
     var doc = null;
     try { doc = tab.iframe.contentDocument; } catch (e) { return; }
     if (!doc || !doc.body) return;
+    // The server's /~/ fallback page reloads itself until the service
+    // worker takes over — not an error, keep the loader while it heals.
+    try {
+      if (doc.body.hasAttribute("data-sw-retry") || doc.querySelector("[data-sw-retry]") || doc.title === "Proxy worker starting...") {
+        showTabLoader(tab);
+        return;
+      }
+    } catch (e) {}
     var ct = "";
     try { ct = doc.contentType || ""; } catch (e) {}
     var txt = "";
     try { txt = doc.body.innerText || ""; } catch (e) { return; }
     txt = txt.replace(/^\s+/, "");
-    if (txt.indexOf(SW_ERR_PREFIX) !== 0) return;
-    if (ct && ct.indexOf("html") !== -1) return;
-    var raw = txt.slice(SW_ERR_PREFIX.length).trim() || "Unknown service worker error";
-    console.error("service worker error page:", raw);
-    showError(tab, {
-      message: "The site can't be reached. Check the address and your connection, then try again.",
-      details: errorDetails(tab, { message: raw })
-    });
+    if (txt.indexOf(SW_ERR_PREFIX) === 0) {
+      if (ct && ct.indexOf("html") !== -1) return;
+      var raw = txt.slice(SW_ERR_PREFIX.length).trim() || "Unknown service worker error";
+      console.error("service worker error page:", raw);
+      showError(tab, {
+        message: "The site can't be reached. Check the address and your connection, then try again.",
+        details: errorDetails(tab, { message: raw })
+      });
+      return;
+    }
+    // A /~/sj/... request that reached the network instead of the service
+    // worker (first-visit race, SW update, or a native new-tab open) comes
+    // back as Express's "Cannot GET /~/sj/...". Route it to our error
+    // screen with a working retry button instead of raw server text.
+    if (txt.indexOf("Cannot GET") !== -1 && txt.indexOf("/~/") !== -1) {
+      console.error("proxy frame missed service worker (Cannot GET):", txt.slice(0, 300));
+      showError(tab, {
+        message: "The page missed the proxy worker while it was starting. Try again — it usually loads on retry.",
+        details: errorDetails(tab, { message: txt.slice(0, 600) })
+      });
+    }
   }
 
   function navigateTab(tab, raw) {
@@ -1531,9 +1552,11 @@
     try {
       var u = new URL(abs);
       if (u.origin === location.origin) {
-        var m = u.pathname.match(/\/~\/sj\/[^\/]+\/(.+)/);
+        // Scramjet encodes as /~/sj/<controllerId>/<frameId>/<encodedUrl>.
+        var m = u.pathname.match(/\/~\/sj\/(?:[^\/]+\/)+(.+)/);
         if (m) {
-          var dec = decodeURIComponent(m[1]);
+          var dec = "";
+          try { dec = decodeURIComponent(m[1]); } catch (e) { return null; }
           if (/^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(dec)) {
             if (u.search && dec.indexOf("?") === -1) dec += u.search;
             if (u.hash && dec.indexOf("#") === -1) dec += u.hash;
@@ -2009,12 +2032,31 @@
         }
         if (registration.waiting) {
           return new Promise(function (resolve) {
-            navigator.serviceWorker.addEventListener("controllerchange", function () {
-              resolve(navigator.serviceWorker.controller);
-            }, { once: true });
+            var settled = false;
+            function done() {
+              if (!settled) { settled = true; resolve(navigator.serviceWorker.controller); }
+            }
+            try {
+              navigator.serviceWorker.addEventListener("controllerchange", done, { once: true });
+            } catch (e) {}
+            setTimeout(done, 5000);
           });
         }
         throw new Error("No service worker found in registration");
+      }).then(function (active) {
+        // The worker can be active but not yet controlling this page
+        // (first visit). A /~/sj/... iframe navigation before control
+        // bypasses the worker, hits Express, and renders as
+        // "Cannot GET /~/sj/...". Wait briefly for control first.
+        if (navigator.serviceWorker.controller) return active;
+        return new Promise(function (resolve) {
+          var settled = false;
+          function done() { if (!settled) { settled = true; resolve(active); } }
+          try {
+            navigator.serviceWorker.addEventListener("controllerchange", done, { once: true });
+          } catch (e) {}
+          setTimeout(done, 2500);
+        });
       });
     });
   }

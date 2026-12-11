@@ -115,6 +115,30 @@ app.use(async (req, res, next) => {
   }
 });
 
+// Proxied content (/~/sj/<controller>/<frame>/<encodedUrl>) is served by
+// the service worker in the browser (Wisp runs client-side) — Express has
+// no handler for it. When such a request reaches the server, the SW didn't
+// intercept it: almost always the first-visit race where the worker is
+// active but not yet controlling the page, so the iframe's navigation goes
+// to the network and Express answers the raw "Cannot GET /~/sj/...".
+// Return a tiny self-retrying page instead of that raw 404, so the frame
+// heals itself once the worker takes control (usually well under a second).
+// The client (checkServiceWorkerError) ignores this placeholder while it
+// retries and only shows an error if the retries give up.
+app.use((req, res, next) => {
+  if (!req.path.startsWith("/~/")) return next();
+  res
+    .status(503)
+    .set("Content-Type", "text/html; charset=utf-8")
+    .send(
+      "<!doctype html><html><head><meta charset=\"utf-8\">" +
+        "<title>Proxy worker starting...</title></head>" +
+        '<body data-sw-retry="1"><p style="font:14px sans-serif;color:#888">Proxy worker starting&hellip; retrying&hellip;</p>' +
+        "<script>(function(){try{var k='swretry:'+location.pathname;var n=parseInt(sessionStorage.getItem(k)||'0',10)||0;if(n<8){sessionStorage.setItem(k,String(n+1));setTimeout(function(){location.reload();},600);}else{document.title='Cannot GET '+location.pathname;document.body.removeAttribute('data-sw-retry');document.body.innerHTML='<pre>Cannot GET '+location.pathname+'</pre>';}}catch(e){setTimeout(function(){location.reload();},1000);}})();</script>" +
+        "</body></html>",
+    );
+});
+
 // The browser UI is index.html at the project root.
 app.get("/", (req, res) => {
   res.sendFile(path.join(ROOT, "index.html"));

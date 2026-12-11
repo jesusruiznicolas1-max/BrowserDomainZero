@@ -107,3 +107,9 @@ Steps:
   error, the backend really is unreachable; check the server terminal.
 - **Private IP blocked** — intentional. The proxy refuses RFC1918 / loopback
   destinations to prevent SSRF against your LAN.
+- **"Cannot GET /~/sj/..."** — this was the first-visit race where the
+  service worker wasn't controlling the page yet, so the frame's request
+  reached Express instead of the worker. The client now waits for worker
+  control before navigating, the server answers those stray requests with
+  a self-retrying placeholder (instead of a raw 404), and the UI routes
+  any leftover case to the error screen with a working retry button.
