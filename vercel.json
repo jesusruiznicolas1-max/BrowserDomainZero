@@ -1,9 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run vercel-build",
   "functions": {
     "api/index.js": {
       "maxDuration": 60,
-      "includeFiles": "index.html\nfavicon.ico\napple-touch-icon.png\nimages/**\npublic/**\nserver.js\npackage.json"
+      "includeFiles": ["index.html", "favicon.ico", "apple-touch-icon.png", "images/**", "public/**", "server.js", "package.json", "vendor/**"]
     }
   },
   "rewrites": [
@@ -18,6 +19,8 @@
     { "source": "/wisp", "destination": "/api/index" },
     { "source": "/wisp/:path*", "destination": "/api/index" },
     { "source": "/health", "destination": "/api/index" },
-    { "source": "/api/health", "destination": "/api/index" }
+    { "source": "/api/health", "destination": "/api/index" },
+    { "source": "/wisp-config", "destination": "/api/index" },
+    { "source": "/api/wisp-config", "destination": "/api/index" }
   ]
 }

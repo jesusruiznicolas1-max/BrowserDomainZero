@@ -6,7 +6,8 @@
   "main": "server.js",
   "scripts": {
     "dev": "node server.js",
-    "start": "node server.js"
+    "start": "node server.js",
+    "vercel-build": "node scripts/warm.js"
   },
   "license": "AGPL-3.0-only",
   "engines": {
