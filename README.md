@@ -73,7 +73,10 @@ What changed:
   browser + Vercel function logs) instead of killing the function.
 - `api/index.js` is the Vercel function entry (thin re-export of the app).
 - `vercel.json` rewrites the dynamic paths to `/api/index` and bundles
-  the static files the function needs via `includeFiles`.
+  the static files the function needs via `includeFiles`. NOTE:
+  `functions["api/index.js"].includeFiles` must stay a single
+  brace-expansion string — Vercel's validator rejects arrays there
+  (`should be string`, max 256 chars).
 - `/health` and `/api/health` return `{ ok, serverless, wispUrl }`
   without booting the proxy — hit those first to check the function
   itself is alive. `/api/wisp-config` (and `/wisp-config`) returns
@@ -131,7 +134,37 @@ Steps:
 - **"Vercel mode: connecting through external Wisp"** — normal on
   Vercel. Auto mode tries public Wisp servers; if they are down, paste
   your own `wss://…/wisp/` in Settings → Wisp server (or `?wisp=…`, or
-  `WISP_URL` on Vercel) and reload.
+  `WISP_URL` on Vercel) and reload. Both public fallbacks
+  (`wss://wisp.mercurywork.shop/wisp/`, `wss://anura.pro/wisp/`) were
+  verified with real proxied traffic through the pinned libcurl client.
+- **Diagnosing a Wisp failure on Vercel** — the error screen's
+  **Show error details** (plus the new **Copy details** button) now
+  reports the boot **Stage** (`Contacting backend` → `Registering
+  worker` → `Probing Wisp` → `Loading transport` → `Creating
+  controller`) and every **Wisp probe** with its result, e.g.
+  `OK 277ms wss://wisp.mercurywork.shop/wisp/ (websocket open)` or
+  `FAIL 4000ms … (unreachable)`. Read it top-down:
+  - Stage stuck at `Contacting backend` + `vendor` in the error →
+    the Vercel build didn't run `scripts/warm.js` (`vendor/` missing).
+    Confirm `npm run vercel-build` in the build logs, then redeploy.
+  - `Boot failed: backend not detected (HTTP …)` / `could not reach
+    /bootstrap-init.js` / `could not parse bootstrap config` → the
+    deployment serves static files but not the server function (wrong
+    Root Directory is the usual cause: Vercel must use `src/`, where
+    `package.json` + `vercel.json` live). Fix the Root Directory,
+    redeploy, then open `/api/health` (expect `{"ok":true,...}`) and
+    `/bootstrap-init.js` (expect `async function initBootstrap`) directly.
+  - All probes `FAIL` → your network (or country/firewall) is blocking
+    those hosts, or they're down. Use **Settings → Test connection**
+    to re-probe without reloading; paste your own server to fix it.
+  - A probe `OK` but pages still fail with `Internal Service Worker
+    Error` → the engine boots but traffic fails. The app offers
+    **Try another Wisp server** on the error screen, and auto-switches
+    (once per candidate, session-scoped) when the picked Wisp never
+    answered a probe. If every Wisp behaves this way, the target site
+    itself may be blocking proxy egress — try another site.
+  - `Settings → Test connection` probes either your typed URL or, when
+    the field is empty, the full auto-mode candidate list — no reload.
 - **Blank page after navigation** — check the terminal for Wisp errors and
   the browser console for service-worker errors. HTTPS (or localhost) is required.
 - **Deep links (`/?goto=https://example.com`)** — the tab waits for the
